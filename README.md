@@ -12,8 +12,9 @@ Dell PowerEdge 14G~17G 서버의 BIOS · iDRAC · PERC · NIC 설정값을 한�
 | 터미널 메인 화면 | `cd` · `ls` · `cat` · `grep` · 파이프(`\|`) 로 설정 항목 파일을 탐색 |
 | racadm 실습 | 가상 iDRAC 에 `racadm get/set/jobqueue/serveraction/storage` 등을 직접 입력 |
 | 리눅스 실습 | 파일 만들기(`mkdir` `echo >` `cp` `rm`), 서버 점검(`df` `free` `lscpu` `dmidecode` `ip a`), `ipmitool`, `ssh`(iDRAC) |
+| OMSA 실습 | `apt install srvadmin-all`로 OMSA 설치 → 서비스 시작 → `omreport`(chassis·storage·system), `omconfig`(BIOS 값 변경). 16G 이후 미지원 안내 포함 |
 | 재부팅 연출 | `reboot` 시 예약된 BIOS 작업이 부팅 중 적용되고, OS(`lscpu`)에서 결과 확인 |
-| 단계별 미션 | `learn` — 11개 레슨 70단계 (셸 기초 → racadm → 재부팅으로 설정 적용) |
+| 단계별 미션 | `learn` — 12개 레슨 80단계 (셸 기초 → racadm → 재부팅으로 설정 적용 → OMSA) |
 | 설정 화면 따라가기 | System Setup(F2) · iDRAC 웹 화면 구조 그대로 항목별 해설 |
 | 서버 모델 | 14G~17G 100여 종 검색·선택 (XE GPU 서버 포함) |
 | 내 서버 (TSR) | TSR zip 을 넣으면 실제 설정값·로그·디스크 상태를 점검 |
@@ -33,7 +34,7 @@ js/app/                   주제별 해설·설정 화면 따라가기·목차·
 js/tsr/                   TSR zip 읽기·분석·화면
 js/models/                14G~17G 서버 모델·세대별 안내·모델 검색
 js/terminal/              터미널 메인 화면 (가상 폴더·명령·자동완성·부팅)
-js/lab/                   실습 (racadm·리눅스 명령·ipmitool·ssh·재부팅·미션)
+js/lab/                   실습 (racadm·리눅스 명령·ipmitool·ssh·재부팅·OMSA·미션)
 ```
 
 스크립트는 `index.html` 에 적힌 순서대로 읽힙니다. 앞 번호 파일이 뒤 파일보다 먼저 읽혀야 합니다.
