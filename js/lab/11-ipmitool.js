@@ -1,4 +1,8 @@
 /* ---- 5. ipmitool ---- */
+/* 센서 값: 부하 테스트(stress-ng) 중이면 온도·팬·전력이 올라감 */
+function loadOn(){ return !!(SIM.load && Date.now()<SIM.load.until); }
+function SENS(){ const h=loadOn(); return h ? {inlet:23, exhaust:47, cpu:[79,77], fans:[11760,11640,11880,11760], watt:812, cpuPct:99.8}
+  : {inlet:22, exhaust:35, cpu:[48,46], fans:[6240,6120,6360,6240], watt:294, cpuPct:0.4}; }
 function selRows(){ return (typeof TSR!=="undefined"&&TSR&&TSR.sel&&TSR.sel.length&&!SIM.selClr) ? TSR.sel :
   SIM.selClr ? [{rec:"1",time:nowStr(),sev:"Ok",msg:"Log cleared."}] :
   [{rec:"1",time:"2026-12-01 09:12:03",sev:"Ok",msg:"Log cleared."},{rec:"2",time:"2026-12-08 02:41:17",sev:"Critical",msg:"Power supply redundancy is lost."},{rec:"3",time:"2026-12-08 02:44:50",sev:"Ok",msg:"The power supplies are redundant."}]; }
@@ -19,7 +23,8 @@ CMDS.ipmitool=function(args){
     if (t==="clear"){ SIM.selClr=true; simSave(); tprint("Clearing SEL.  Please allow a few seconds to erase."); return; }
     if (t==="list"||t==="elist"||!t){ printLines(R.map(r=>{ const [d,tm]=String(r.time).split(/[ T]/); return `${String(r.rec).padStart(4)} | ${d||""} | ${(tm||"").slice(0,8)} | ${r.sev==="Critical"?"Power Supply #0x"+"62":"Event Logging Disabled #0x72"} | ${r.msg} | Asserted`; })); note("ipmitool sel 은 racadm getsel 과 같은 SEL 을 IPMI 방식으로 봅니다. Dell 이 아닌 서버에서도 똑같이 쓰는 표준 명령입니다."); return; } }
   if (s==="sdr"||s==="sensor"){ const lp=racGet("BIOS.ProcSettings.LogicalProc");
-    let L=["Inlet Temp       | 22 degrees C      | ok","Exhaust Temp     | 35 degrees C      | ok","Temp             | 48 degrees C      | ok","Temp             | 46 degrees C      | ok","Fan1             | 6240 RPM          | ok","Fan2             | 6120 RPM          | ok","Fan3             | 6360 RPM          | ok","PS1 Status       | 0x01              | ok","PS2 Status       | 0x01              | ok","Current 1        | 0.80 Amps         | ok","Voltage 1        | 228 Volts         | ok","Pwr Consumption  | 294 Watts         | ok"];
+    const S=SENS(), r=(n,v)=>`${n.padEnd(16)} | ${v.padEnd(17)} | ok`;
+    let L=[r("Inlet Temp",S.inlet+" degrees C"),r("Exhaust Temp",S.exhaust+" degrees C"),r("Temp",S.cpu[0]+" degrees C"),r("Temp",S.cpu[1]+" degrees C")].concat(S.fans.map((f,i)=>r("Fan"+(i+1),f+" RPM")),[r("PS1 Status","0x01"),r("PS2 Status","0x01"),r("Current 1",(S.watt/228).toFixed(2)+" Amps"),r("Voltage 1","228 Volts"),r("Pwr Consumption",S.watt+" Watts")]);
     if (/type/.test(t)){ const k=(a[2]||"").toLowerCase(); L=L.filter(l=>k.startsWith("temp")?/Temp/.test(l):k.startsWith("fan")?/Fan/.test(l):k.startsWith("power")||k.startsWith("current")?/PS|Pwr|Current/.test(l):k.startsWith("volt")?/Volt/.test(l):true); }
     printLines(L); void lp; note("Inlet Temp(흡기 온도)가 높으면 서버실 냉방을, Fan RPM 이 유난히 높으면 막힘·고장을 의심합니다."); return; }
   if (s==="lan" && t==="print"){ const v=racGet; printLines([`Set in Progress         : Set Complete`,`IP Address Source       : ${v("iDRAC.IPv4.DHCPEnable")==="Enabled"?"DHCP Address":"Static Address"}`,`IP Address              : ${IDRAC_IP()}`,`Subnet Mask             : ${v("iDRAC.IPv4.Netmask")||"255.255.255.0"}`,`MAC Address             : 00:00:5e:00:53:01`,`Default Gateway IP      : ${v("iDRAC.IPv4.Gateway")||"192.168.0.1"}`,`802.1q VLAN ID          : Disabled`]); note("IPMI 의 LAN 채널 1 = iDRAC 네트워크입니다."); return; }
