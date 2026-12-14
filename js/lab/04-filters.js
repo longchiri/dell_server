@@ -6,7 +6,8 @@ function fileLines(n){ const it=itemByName(n.item); if(!it) return [];
   if (it.r) L.push(`권장: ${it.r}`); if (it.w) L.push(`주의: ${it.w}`);
   racObjsOf(it).forEach(o=>{ L.push(`값: ${o.obj.split(".").pop()}=${racVal(o.P)}`); L.push(`racadm get ${o.obj}`); });
   return L; }
-function gopts(args){ const o={i:false,v:false,n:false,c:false,r:false,pat:null,paths:[]};
+function gopts(args){ const o={i:false,v:false,n:false,c:false,r:false,A:0,B:0,pat:null,paths:[]};
+  args=args.slice(); for (let k=0;k<args.length;k++){ const m=args[k].match(/^-([ABC])(\d*)$/); if (m && o.pat===null){ const n=parseInt(m[2]||args[k+1])||0; if(!m[2]) args.splice(k+1,1); if(m[1]!=="B") o.A=n; if(m[1]!=="A") o.B=n; args.splice(k,1); k--; } }
   args.forEach(a=>{ if (/^-[a-zA-Z]+$/.test(a) && o.pat===null){ for(const ch of a.slice(1)){ if(ch==="i")o.i=true; else if(ch==="v")o.v=true; else if(ch==="n")o.n=true; else if(ch==="c")o.c=true; else if(ch==="r"||ch==="R")o.r=true; } } else if (o.pat===null) o.pat=a; else o.paths.push(a); });
   return o; }
 function mkRe(o){ try{ return new RegExp(o.pat, o.i?"i":""); }catch(e){ return new RegExp(o.pat.replace(/[.*+?^${}()|[\]\\]/g,"\\$&"), o.i?"i":""); } }
@@ -15,6 +16,8 @@ const FILTERS = {
   grep(args, lines){ const o=gopts(args); if (o.pat===null){ tprint("grep: 찾을 단어를 적어 주세요. 예) | grep -i enabled","terr"); return null; }
     const re=mkRe(o); let out=lines.map((l,i)=>({l,i})).filter(x=>re.test(x.l)!==o.v);
     if (o.c) return {lines:[String(out.length)]};
+    if ((o.A||o.B) && !o.v){ const keep=new Set(); out.forEach(x=>{ for(let j=Math.max(0,x.i-o.B); j<=Math.min(lines.length-1,x.i+o.A); j++) keep.add(j); });
+      const idx=[...keep].sort((a,b)=>a-b), R=[]; idx.forEach((j,k)=>{ if (k && j!==idx[k-1]+1) R.push("--"); R.push((o.n?(j+1)+":":"")+lines[j]); }); return {lines:R, re}; }
     return {lines:out.map(x=>(o.n?(x.i+1)+":":"")+x.l), re:o.v?null:re}; },
   head(args, lines){ return {lines:lines.slice(0,nOpt(args,10))}; },
   tail(args, lines){ const n=nOpt(args,10); return {lines:lines.slice(-n)}; },

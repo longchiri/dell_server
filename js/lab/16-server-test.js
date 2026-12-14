@@ -29,12 +29,12 @@ renderMission=(orig=>function(){ orig(); const m=document.getElementById("termMi
 
 /* ---- 2. racadm: 센서 · 하드웨어 목록 · 원격 진단 ---- */
 RAC.getsensorinfo=function(){
-  const S=SENS(), row=(n,st,rd,ex)=>`${n.padEnd(30)}${st.padEnd(10)}${rd.padEnd(12)}${ex||""}`;
-  pre(["Sensor Type : POWER","<Sensor Name>                 <Status>  <Type>",row("PS1 Status","Present","AC"),row("PS2 Status","Present","AC"),"",
-    "Sensor Type : TEMPERATURE","<Sensor Name>                 <Status>  <Reading>   <lc>   <uc>",row("System Board Inlet Temp","Ok",S.inlet+"C","-7C    47C"),row("System Board Exhaust Temp","Ok",S.exhaust+"C","3C     75C"),row("CPU1 Temp","Ok",S.cpu[0]+"C","3C     NA"),row("CPU2 Temp","Ok",S.cpu[1]+"C","3C     NA"),"",
-    "Sensor Type : FAN","<Sensor Name>                 <Status>  <Reading>",...S.fans.map((f,i)=>row(`System Board Fan${i+1}`,"Ok",f+" RPM")),"",
-    "Sensor Type : POWER CONSUMPTION","<Sensor Name>                 <Status>  <Reading>",row("System Board Pwr Consumption","Ok",S.watt+" Watts"),"",
-    "Sensor Type : REDUNDANCY","<Sensor Name>                 <Status>  <Type>",row("System Board PS Redundancy","Full Redundant","PSU"),row("System Board Fan Redundancy","Full Redundant","Fan")]);
+  const S=SENS(), row=(n,st,rd,ex)=>`${n.padEnd(30)}${st.padEnd(16)}${rd.padEnd(12)}${ex||""}`, hd=(...c)=>row("<Sensor Name>",...c);
+  pre(["Sensor Type : POWER",hd("<Status>","<Type>"),row("PS1 Status","Present","AC"),row("PS2 Status",S.st.ps[1]==="Critical"?"Failed":"Present","AC"),"",
+    "Sensor Type : TEMPERATURE",hd("<Status>","<Reading>","<lc>   <uc>"),row("System Board Inlet Temp",S.st.inlet,S.inlet+"C","-7C    47C"),row("System Board Exhaust Temp","Ok",S.exhaust+"C","3C     75C"),row("CPU1 Temp","Ok",S.cpu[0]+"C","3C     NA"),row("CPU2 Temp","Ok",S.cpu[1]+"C","3C     NA"),"",
+    "Sensor Type : FAN",hd("<Status>","<Reading>"),...S.fans.map((f,i)=>row(`System Board Fan${i+1}`,S.st.fans[i],f+" RPM")),"",
+    "Sensor Type : POWER CONSUMPTION",hd("<Status>","<Reading>"),row("System Board Pwr Consumption","Ok",S.watt+" Watts"),"",
+    "Sensor Type : REDUNDANCY",hd("<Status>","<Type>"),row("System Board PS Redundancy",S.st.psRed==="Full"?"Full Redundant":"Lost","PSU"),row("System Board Fan Redundancy",S.st.fanRed==="Full"?"Full Redundant":"Lost","Fan"),"","Sensor Type : INTRUSION",hd("<Intrusion>",""),row("System Board Intrusion",S.st.door==="Critical"?"Open":"Closed","")]);
   note(loadOn()?"부하 테스트 중이라 CPU 온도·팬·전력이 올라가 있습니다. 경고 기준(uc)에 닿지 않으면 냉각이 정상입니다.":"iDRAC 이 읽는 센서 전체입니다. OS 가 죽어 있어도 볼 수 있습니다. 숫자는 연습용 예시입니다.");
 };
 RAC.hwinventory=function(a){
@@ -146,7 +146,7 @@ CMDS.ethtool=function(a){
   printLines([`Settings for ${nic}:`,"	Supported ports: [ FIBRE ]","	Supported link modes:   10000baseCR/Full 25000baseCR/Full","	Speed: 25000Mb/s","	Duplex: Full","	Auto-negotiation: off","	Port: Direct Attach Copper","	Link detected: yes"]);
   note("Speed 가 기대값(25000Mb/s)보다 낮게 붙었거나 Link detected: no 면 케이블·SFP·스위치 설정을 봅니다. ethtool -i 는 드라이버·펌웨어 버전.");
 };
-CMDS["edac-util"]=function(){ printLines(["edac-util: No errors to report."]); note("메모리 ECC 오류 수를 봅니다. 정정 가능한 오류(CE)가 계속 늘면 그 DIMM 을 교체 대상으로 봅니다."); };
+CMDS["edac-util"]=function(){ const bad=SENS().st.mem!=="Ok"||selRows().some(r=>/Correctable memory error/.test(r.msg)); printLines(bad?["mc0: 0 Uncorrected Errors with no DIMM info","mc0: csrow2: 0 Uncorrected Errors","mc0: csrow2: ch0: 37 Corrected Errors on DIMM_A3 (연습 예시)"]:["edac-util: No errors to report."]); note("메모리 ECC 오류 수를 봅니다. 정정 가능한 오류(CE)가 계속 늘면 그 DIMM 을 교체 대상으로 봅니다."); };
 Object.assign(MAN,{
   "stress-ng":["stress-ng --cpu 0 --timeout 60s · stress-ng --vm 2 --vm-bytes 80% --timeout 60s","CPU·메모리에 일부러 부하를 줘서 발열·안정성을 시험합니다 (번인 테스트).","stress-ng --cpu 0 --timeout 120s"],
   memtester:["memtester <크기> [반복]","OS 안에서 메모리 일부를 검사합니다.","memtester 1G 1"],
@@ -171,7 +171,7 @@ LESSONS.push(
   {g:"센서 중 온도만 걸러 보세요", c:"racadm getsensorinfo | grep -i temp", ok:x=>rac(x,"getsensorinfo")&&/\|\s*grep/.test(x.raw), tip:"Inlet(흡기)은 서버실 온도, CPU 온도는 부하·냉각 상태를 보여 줍니다."},
   {g:"메모리(DIMM)가 몇 개 꽂혀 있는지 세어 보세요", c:"racadm hwinventory | grep -c DIMM.Socket", ok:x=>rac(x,"hwinventory")&&/grep/.test(x.raw), tip:"입고 검수 때 주문서와 수량을 맞춰 봅니다. grep -c 는 줄 수를 셉니다."},
   {g:"물리 디스크 상태(State) 줄만 보세요", c:"racadm storage get pdisks -o | grep -i state", ok:x=>rac(x,"storage","get")&&/pdisks/i.test(x.raw)&&/grep/.test(x.raw), tip:"Online(RAID 사용 중)·Ready(대기) 외의 값이면 점검합니다."},
-  {g:"하드웨어 로그에서 Critical 만 찾으세요", c:"racadm getsel | grep -i critical", ok:x=>rac(x,"getsel")&&/critical/i.test(x.raw), tip:"Critical 이 있으면 시간과 내용을 보고, 이미 복구됐는지(다음 줄) 확인합니다."},
+  {g:"하드웨어 로그에서 Critical 만 찾으세요", c:"racadm getsel | grep -i -A1 critical", ok:x=>rac(x,"getsel")&&/critical/i.test(x.raw), tip:"Critical 이 있으면 시간과 내용을 보고, 이미 복구됐는지(다음 줄) 확인합니다."},
   {g:"Lifecycle 로그 최근 5개를 보세요", c:"racadm lclog view -n 5", ok:x=>rac(x,"lclog","view"), tip:"누가 언제 설정·펌웨어를 바꿨는지 남는 기록입니다."},
   {g:"iDRAC 2번 사용자 설정을 보세요", c:"racadm get iDRAC.Users.2", ok:x=>rac(x,"get")&&/users\.2/i.test(x.raw), tip:"기본 계정(root) 비밀번호를 바꿨는지, 권한이 맞는지 봅니다."},
   {g:"iDRAC 네트워크 설정을 보세요", c:"racadm getniccfg", ok:x=>rac(x,"getniccfg"), tip:"수료! getsysinfo → 센서 → 부품 → 디스크 → 로그 → 계정 → 네트워크까지, 원격 점검의 기본 순서를 익혔습니다."},
@@ -196,7 +196,7 @@ LESSONS.push(
   {g:"홈 폴더로 가서 진단 결과를 파일로 내보내세요", c:"cd ~ && racadm diagnostics export -f diag.txt", ok:x=>/diagnostics\s+export/i.test(x.raw)&&x.ok, tip:"실제로는 -l 로 네트워크 공유 폴더를 지정합니다."},
   {g:"결과 파일에서 PASS 가 몇 줄인지 세어 보세요", c:"grep -c PASS diag.txt", ok:x=>/grep/.test(x.raw)&&/diag/.test(x.raw)&&x.ok, tip:"FAIL 이 있으면 오류 코드를 Dell 기술지원에 전달합니다."},
   {g:"CPU 전체에 2분간 부하를 거세요 (번인 테스트)", c:"stress-ng --cpu 0 --timeout 120s", ok:x=>isCmd(x,"stress-ng")&&loadOn(), tip:"부하 중 서버가 멈추거나 재부팅되면 CPU·메모리·전원·냉각 문제를 의심합니다."},
-  {g:"부하 중에 온도가 얼마나 올랐는지 보세요", c:"racadm getsensorinfo | grep -i temp", ok:x=>(rac(x,"getsensorinfo")||isCmd(x,"ipmitool")||isCmd(x,"omreport"))&&loadOn()&&/7\d/.test(x.out), tip:"CPU 온도가 경고 기준 아래에서 버티면 냉각이 정상입니다. 2분이 지나 부하가 끝났다면 stress-ng 를 다시 실행하세요."},
+  {g:"부하 중에 온도가 얼마나 올랐는지 보세요", c:"racadm getsensorinfo | grep -i temp", ok:x=>(rac(x,"getsensorinfo")||isCmd(x,"ipmitool")||isCmd(x,"omreport"))&&loadOn()&&/CPU|Temp/i.test(x.out), tip:"CPU 온도가 경고 기준 아래에서 버티면 냉각이 정상입니다. 2분이 지나 부하가 끝났다면 stress-ng 를 다시 실행하세요."},
   {g:"top 으로 CPU 사용률을 보세요", c:"top", ok:x=>isCmd(x,"top"), tip:"부하 중이면 %Cpu 가 거의 100% 입니다."},
   {g:"메모리 1GB 를 한 번 검사하세요", c:"memtester 1G 1", ok:x=>isCmd(x,"memtester")&&/Done\./.test(x.out), tip:"OS 안 메모리 검사는 일부만 봅니다. 전체 정밀 검사는 diagnostics -m 1."},
   {g:"디스크 SMART 를 그냥 보세요 — RAID 컨트롤러 때문에 막힙니다", c:"smartctl -a /dev/sda", ok:x=>isCmd(x,"smartctl")&&/megaraid/.test(x.out), tip:"PERC 뒤 디스크는 OS 에서 직접 안 보입니다. -d megaraid,번호 를 붙여야 합니다."},

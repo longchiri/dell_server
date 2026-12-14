@@ -166,12 +166,12 @@ function exec1(str){
 function runPipeline(str){
   const st=splitTop(str,["|"]).map(x=>x.text.trim());
   if (st.length===1) return exec1(st[0]);
-  const svCap=CAP; CAP=[]; let ok; try{ ok=exec1(st[0]); } finally { var lines=htmlToLines(CAP.join("\n")); CAP=svCap; }
+  const svCap=CAP; CAP=[]; let ok, pnotes=[]; try{ ok=exec1(st[0]); } finally { const isN=h=>/^<span class="tnote">/.test(h); pnotes=CAP.filter(isN); var lines=htmlToLines(CAP.filter(h=>!isN(h)).join("\n")); CAP=svCap; }
   let hlre=null;
   for (const f of st.slice(1)){ const tk=tokenize(f), fn=(tk[0]||"").toLowerCase();
     if (!FILTERS[fn]){ tprint(`${esc(tk[0]||"")}: 파이프 뒤에는 grep · head · tail · wc · sort · uniq · less 만 쓸 수 있습니다`,"terr"); return false; }
     const r=FILTERS[fn](tk.slice(1), lines); if (r===null) return false; lines=r.lines; hlre=r.re||null; }
-  tprint(`<pre class="tpre">${lines.map(l=>hl(l,hlre)).join("\n")||'<span class="tdim">(결과 없음)</span>'}</pre>`); return ok;
+  tprint(`<pre class="tpre">${lines.map(l=>hl(l,hlre)).join("\n")||'<span class="tdim">(결과 없음)</span>'}</pre>`); pnotes.forEach(h=>tprint(h)); return ok;
 }
 function hl(line, re){ if(!re) return esc(line); const g=new RegExp(re.source, re.flags.replace("g","")+"g"); let out="",last=0,m;
   while((m=g.exec(line))){ if(!m[0]){ g.lastIndex++; continue; } out+=esc(line.slice(last,m.index))+`<span class="thl">${esc(m[0])}</span>`; last=m.index+m[0].length; }

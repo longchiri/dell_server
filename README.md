@@ -14,8 +14,9 @@ Dell PowerEdge 14G~17G 서버의 BIOS · iDRAC · PERC · NIC 설정값을 한�
 | 리눅스 실습 | 파일 만들기(`mkdir` `echo >` `cp` `rm`), 서버 점검(`df` `free` `lscpu` `dmidecode` `ip a`), `ipmitool`, `ssh`(iDRAC) |
 | OMSA 실습 | `apt install srvadmin-all`로 OMSA 설치 → 서비스 시작 → `omreport`(chassis·storage·system), `omconfig`(BIOS 값 변경). 16G 이후 미지원 안내 포함 |
 | 서버 테스트 | `racadm diagnostics`(원격 진단), `racadm getsensorinfo`·`hwinventory`, `stress-ng`(번인 — 부하 중 온도·팬·전력 상승), `memtester`, `smartctl -d megaraid`, `fio`, `ethtool`, `iperf3` |
+| 살아 있는 로그 | SEL 과거 이력이 세션마다 랜덤 생성. 실습 중 가끔 파워·팬·온도·메모리·덮개 장애가 생겼다 복구되며 SEL·LC 로그·센서·`omreport`·`ipmitool` 에 함께 반영. `fault` 로 켜기·끄기·바로 일으키기 |
 | 재부팅 연출 | `reboot` 시 예약된 BIOS 작업이 부팅 중 적용되고, OS(`lscpu`)에서 결과 확인 |
-| 단계별 미션 | `learn` — 15개 레슨 116단계 (셸 기초 → racadm → 재부팅으로 설정 적용 → OMSA → racadm·omreport 심화 → 서버 테스트). `learn reset` 으로 전체·레슨별 초기화 |
+| 단계별 미션 | `learn` — 16개 레슨 126단계 (셸 기초 → racadm → 재부팅으로 설정 적용 → OMSA → racadm·omreport 심화 → 서버 테스트 → 장애 대응). `learn reset` 으로 전체·레슨별 초기화 |
 | 설정 화면 따라가기 | System Setup(F2) · iDRAC 웹 화면 구조 그대로 항목별 해설 |
 | 서버 모델 | 14G~17G 100여 종 검색·선택 (XE GPU 서버 포함) |
 | 내 서버 (TSR) | TSR zip 을 넣으면 실제 설정값·로그·디스크 상태를 점검 |
