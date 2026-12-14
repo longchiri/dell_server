@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DELL Server 완전정복</title>
+<link rel="stylesheet" href="css/01-base.css">
+<link rel="stylesheet" href="css/02-tsr.css">
+<link rel="stylesheet" href="css/03-models.css">
+<link rel="stylesheet" href="css/04-theme-terminal.css">
+<link rel="stylesheet" href="css/05-terminal-ui.css">
+<meta name="description" content="Dell PowerEdge 14G~17G BIOS·iDRAC·PERC 설정값 한국어 해설서와 racadm·리눅스 터미널 실습장">
+<meta property="og:title" content="DELL Server 완전정복">
+<meta property="og:description" content="Dell 서버 설정값 해설 + racadm·리눅스 터미널 실습 (개인 학습용, Dell 비공식)">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#0d1117">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+</head>
+<body>
+<header>
+  <div>
+    <h1>DELL Server 완전정복</h1>
+    <div class="meta">14G~17G 전 모델 (R·T·C·MX·XE·XR) · iDRAC9·10 · PERC 9~13 · 2026-12-14</div>
+  </div>
+  <div class="spacer"></div>
+  <input id="q" type="search" placeholder="항목 검색 (예: C-State, RAID)">
+  <div class="view">
+    <button data-view="screen">설정 화면 따라가기</button>
+    <button data-view="topic">주제별 해설</button>
+    <button data-view="tsr">내 서버 (TSR)</button>
+  </div>
+  <div class="mode">
+    <button class="normal" data-mode="normal">일반모드</button>
+    <button class="newbie" data-mode="newbie">신입모드</button>
+  </div>
+</header>
+
+<div class="wrap">
+<nav id="nav"></nav>
+<main id="main">
+<div id="screenView"></div>
+<div id="tsrView"></div>
+<div id="topic">
+
+<section id="s-summary">
+  <h2><span class="num">0</span>한눈에 보기</h2>
+  <p class="lead normal-only">핵심 요약. 세부 내용은 각 장 참고.</p>
+  <div class="intro"><b class="t">신입 엔지니어님께</b>
+    이 문서는 Dell 서버의 "설정 화면에 나오는 항목이 무엇이고, 값을 바꾸면 무슨 일이 생기는지"를 설명합니다.
+    처음에는 전부 외우려 하지 마시고, <b>① 각 장의 보라색 설명 → ② 항목 카드의 "이게 뭐예요?" → ③ "그래서 뭘 고르나요?"</b> 순서로 읽으시면 됩니다.
+    빨간 상자(<span class="chip c-r">잘못 건드리면</span>)가 있는 항목은 <b>선배 확인 없이 운영 서버에서 바꾸면 안 되는 항목</b>입니다.
+  </div>
+  <table>
+    <tr><th>영역</th><th>가장 중요한 항목</th><th>왜 중요한가</th></tr>
+    <tr><td class="name">성능</td><td>System Profile, C-State, Turbo, Logical Processor, Memory Operating Mode, Sub NUMA Cluster</td><td>같은 서버도 이 값에 따라 응답 속도·처리량이 크게 달라짐</td></tr>
+    <tr><td class="name">데이터 안전</td><td>RAID Level, Write Policy, Hot Spare, 배터리(BBU) 상태</td><td>디스크 고장·정전 시 데이터 유실 여부가 결정됨</td></tr>
+    <tr><td class="name">가용성</td><td>PSU Redundancy, AC Power Recovery, 알림 설정</td><td>전원 장애 후 자동 복구, 장애를 빨리 알아채는지가 결정됨</td></tr>
+    <tr><td class="name">보안</td><td>iDRAC 기본 비밀번호, Telnet, IPMI over LAN, SNMP community, 관리망 분리</td><td>iDRAC가 뚫리면 서버 전원·콘솔·OS 재설치까지 원격으로 가능</td></tr>
+  </table>
+  <p class="notice" style="margin-top:12px">항목 이름과 선택지는 서버 세대(14G~17G), CPU 제조사(Intel/AMD), 제품군(R·T·C·MX·XE·XR), BIOS 버전에 따라 조금씩 다릅니다. 최종 값은 실제 장비에서 확인해 주세요. 상단 <b>설정 화면 따라가기</b>를 누르면 F2 System Setup·iDRAC 웹 화면의 실제 메뉴 순서대로 볼 수 있습니다. 맨 아래 <a href="#analyzer">내 서버 설정 해석기</a>에 설정 파일을 넣으면 그 화면에 내 서버 값이 표시됩니다.</p>
+</section>
+
+<div id="dyn"></div>
+
+<section id="analyzer">
+  <h2><span class="num">★</span>내 서버 설정 해석기</h2>
+  <p class="lead">아래 3가지 형식 중 아무거나 붙여넣으면, 이 문서에 등록된 항목을 찾아 현재 값의 의미와 권장값 비교를 보여줍니다. 데이터는 이 브라우저 안에서만 처리되고 어디로도 전송되지 않습니다.</p>
+  <div class="intro"><b class="t">어떻게 쓰나요?</b>
+    ① 서버 관리 PC에서 <code>racadm -r &lt;iDRAC IP&gt; -u &lt;계정&gt; -p &lt;비밀번호&gt; get -t xml -f server.xml</code> 을 실행해 설정 파일을 받습니다.<br>
+    ② <code>server.xml</code> 파일을 메모장으로 열어 전체 복사 후 아래 칸에 붙여넣습니다.<br>
+    ③ "해석하기"를 누르면 항목마다 "지금 이 값은 무슨 뜻인지", "권장과 다른지"가 표시됩니다.<br>
+    <code>racadm get BIOS.ProcSettings</code> 같은 명령의 출력(이름=값 형식)이나 Redfish JSON도 그대로 붙여넣어도 됩니다.
+  </div>
+  <div class="dropzone small"><b>TSR zip · SCP 파일</b>을 이 창에 끌어다 놓거나 <label class="btn">파일 선택<input type="file" data-load accept=".zip,.xml,.json,.txt" hidden></label> <span class="muted">TSR은 「내 서버 (TSR)」 화면에서 열립니다.</span></div>
+  <div class="loadStatus"></div>
+  <textarea id="cfg" placeholder='예)
+<Attribute Name="SysProfile">PerfOptimized</Attribute>
+또는
+ProcCStates=Enabled
+또는
+"LogicalProc": "Enabled"'></textarea>
+  <div class="btns">
+    <button class="btn primary" id="run">해석하기</button>
+    <button class="btn" id="sample">예시 데이터 넣기</button>
+    <button class="btn" id="clear">지우기</button>
+  </div>
+  <div id="result"></div>
+</section>
+
+</div>
+</main>
+</div>
+
+<script src="js/data/01-items.js"></script>
+<script src="js/data/02-items-extra.js"></script>
+<script src="js/data/03-screens.js"></script>
+<script src="js/app/01-common.js"></script>
+<script src="js/app/02-view-topic.js"></script>
+<script src="js/app/03-view-screen.js"></script>
+<script src="js/app/04-nav-mode.js"></script>
+<script src="js/app/05-analyzer.js"></script>
+<script src="js/app/06-idrac10.js"></script>
+<script src="js/tsr/01-zip.js"></script>
+<script src="js/tsr/02-parse.js"></script>
+<script src="js/tsr/03-tree.js"></script>
+<script src="js/tsr/04-load.js"></script>
+<script src="js/tsr/05-view.js"></script>
+<script src="js/data/04-desc-intro.js"></script>
+<script src="js/data/05-audit-fixes.js"></script>
+<script src="js/data/06-desc-17g.js"></script>
+<script src="js/data/07-desc-2.js"></script>
+<script src="js/data/08-detail.js"></script>
+<script src="js/app/07-topic-menu.js"></script>
+<script src="js/app/08-grade-rules.js"></script>
+<script src="js/models/01-models.js"></script>
+<script src="js/models/02-gen-notes.js"></script>
+<script src="js/models/03-server-bar.js"></script>
+<script src="js/models/04-server-picker.js"></script>
+<script src="js/models/05-sections-gen-xe.js"></script>
+<script src="js/models/06-init.js"></script>
+<script src="js/terminal/01-racadm-schema.js"></script>
+<script src="js/terminal/02-filesystem.js"></script>
+<script src="js/terminal/03-commands.js"></script>
+<script src="js/terminal/04-complete.js"></script>
+<script src="js/terminal/05-boot-ui.js"></script>
+<script src="js/terminal/06-view.js"></script>
+<script src="js/terminal/07-responsive.js"></script>
+<script src="js/lab/01-racadm-schema-ext.js"></script>
+<script src="js/lab/02-virtual-server.js"></script>
+<script src="js/lab/03-racadm.js"></script>
+<script src="js/lab/04-filters.js"></script>
+<script src="js/lab/05-man.js"></script>
+<script src="js/lab/06-lessons.js"></script>
+<script src="js/lab/07-user-files.js"></script>
+<script src="js/lab/08-shell.js"></script>
+<script src="js/lab/09-os-commands.js"></script>
+<script src="js/lab/10-filters-more.js"></script>
+<script src="js/lab/11-ipmitool.js"></script>
+<script src="js/lab/12-reboot.js"></script>
+<script src="js/lab/13-help.js"></script>
+<script src="js/lab/14-lessons-more.js"></script>
+<script src="js/register-sw.js"></script>
+</body>
+</html>

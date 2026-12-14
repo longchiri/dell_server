@@ -1,0 +1,54 @@
+# DELL Server 완전정복
+
+Dell PowerEdge 14G~17G 서버의 BIOS · iDRAC · PERC · NIC 설정값을 한국어로 풀어 주는 **웹 해설서 + 터미널 실습장**입니다.
+설치 없이 브라우저에서 열면 바로 쓸 수 있습니다.
+
+> Dell 공식 자료가 아닌 개인 학습용 자료입니다. 실제 장비에 적용하기 전에는 Dell 공식 문서를 함께 확인하세요.
+
+## 주요 기능
+
+| 기능 | 내용 |
+|---|---|
+| 터미널 메인 화면 | `cd` · `ls` · `cat` · `grep` · 파이프(`\|`) 로 설정 항목 파일을 탐색 |
+| racadm 실습 | 가상 iDRAC 에 `racadm get/set/jobqueue/serveraction/storage` 등을 직접 입력 |
+| 리눅스 실습 | 파일 만들기(`mkdir` `echo >` `cp` `rm`), 서버 점검(`df` `free` `lscpu` `dmidecode` `ip a`), `ipmitool`, `ssh`(iDRAC) |
+| 재부팅 연출 | `reboot` 시 예약된 BIOS 작업이 부팅 중 적용되고, OS(`lscpu`)에서 결과 확인 |
+| 단계별 미션 | `learn` — 11개 레슨 70단계 (셸 기초 → racadm → 재부팅으로 설정 적용) |
+| 설정 화면 따라가기 | System Setup(F2) · iDRAC 웹 화면 구조 그대로 항목별 해설 |
+| 서버 모델 | 14G~17G 100여 종 검색·선택 (XE GPU 서버 포함) |
+| 내 서버 (TSR) | TSR zip 을 넣으면 실제 설정값·로그·디스크 상태를 점검 |
+
+## 폴더 구조
+
+```
+index.html                화면 뼈대 (CSS·JS 를 불러옴)
+css/                      스타일
+  01-base.css               기본 화면
+  02-tsr.css                TSR 분석 화면
+  03-models.css             서버 모델 선택·세대 안내
+  04-theme-terminal.css     터미널 테마 (다크)
+  05-terminal-ui.css        터미널·반응형·실습 화면
+js/data/                  해설 데이터 (항목·선택지·권장값·TSR 속성 해설·검수 반영)
+js/app/                   주제별 해설·설정 화면 따라가기·목차·해석기
+js/tsr/                   TSR zip 읽기·분석·화면
+js/models/                14G~17G 서버 모델·세대별 안내·모델 검색
+js/terminal/              터미널 메인 화면 (가상 폴더·명령·자동완성·부팅)
+js/lab/                   실습 (racadm·리눅스 명령·ipmitool·ssh·재부팅·미션)
+```
+
+스크립트는 `index.html` 에 적힌 순서대로 읽힙니다. 앞 번호 파일이 뒤 파일보다 먼저 읽혀야 합니다.
+
+## 개인정보
+
+TSR·SCP 파일 분석은 **브라우저 안에서만** 처리되고 어디에도 전송·저장되지 않습니다.
+실습 진행 기록은 사용하는 브라우저(localStorage)에만 남습니다.
+
+## 로컬에서 열기
+
+`index.html` 을 더블클릭하거나:
+
+```bash
+python3 -m http.server 8000
+```
+
+후 `http://localhost:8000` 접속.
