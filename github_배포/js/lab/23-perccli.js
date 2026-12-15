@@ -12,21 +12,14 @@ const pcGB = s => { const m=String(s).match(/([\d.]+)\s*(TB|GB|MB)/i); if (m) re
 const pcSz = g => g>=1024 ? (g/1024).toFixed(3)+" TB" : g.toFixed(2)+" GB";
 const PC_ROWS0 = storageRows;
 function PC(){ if (SIM.raid) return SIM.raid;
-  const C=PC_ROWS0("controllers"), c0=C.rows[0], cp=c0?omPd(c0):{g:()=>"-"}, real=C.real;
-  let name=(cp.g("Name","ProductName")||"PERC H755 Front").replace(/\s*\((Embedded|Integrated|Adapter)\)\s*$/i,"");
-  if (!real && SRV && SRV.gen>=17) name="PERC H965i Front";
-  const tool=/H9[67]5/i.test(name)?"perccli2":"perccli64", eid=/H[3-8]30\b/i.test(name)?32:64;
-  const P=PC_ROWS0("pdisks"), pds=[];
-  if (P.real) P.rows.forEach((x,i)=>{ const p=omPd(x), slot=+((x.fqdd.match(/Disk\.Bay\.(\d+)/)||[])[1]||i), st=String(p.g("RaidStatus","State")), hs=String(p.g("HotSpareStatus"));
-    pds.push({slot, state:/online/i.test(st)?"Onln":/fail/i.test(st)?"UBad":/rebuild/i.test(st)?"Rbld":/offline/i.test(st)?"Offln":/global/i.test(hs)?"GHS":/dedicated/i.test(hs)?"DHS":"UGood", dg:null, frgn:/foreign/i.test(st),
-      gb:pcGB(p.g("Size","SizeInBytes")), intf:(String(p.g("BusProtocol")).match(/SAS|SATA|NVMe|PCIe/i)||["SAS"])[0].toUpperCase().replace("PCIE","NVMe"), med:/hdd|disk/i.test(String(p.g("MediaType")))?"HDD":"SSD", model:String(p.g("Model")||"-").replace(/\s+/g,"").slice(0,20)||"-"}); });
-  else [0,1,2,3,4,5].map(i=>pds.push({slot:i, state:i<2?"Onln":"UGood", dg:null, frgn:false, gb:893.75, intf:"SATA", med:"SSD", model:"PRACTICE-SSD-960"}));
-  const V=PC_ROWS0("vdisks"), vds=[], on=pds.filter(p=>p.state==="Onln");
-  const lv=s=>{ const m=String(s).match(/(\d+)/); return m?+m[1]:1; }, need={0:1,1:2,5:3,6:4,10:4};
-  (V.rows.length?V.rows:[]).forEach((x,i)=>{ const p=omPd(x), L=lv(p.g("Layout","RAIDTypes")), n=Math.min(need[L]||2, on.length)||1, mem=on.splice(0, i===V.rows.length-1?Math.max(n,on.length):n);
-    mem.forEach(m=>m.dg=i); vds.push({id:i, dg:i, lvl:L, n:mem.length||n, name:String(p.g("Name")||"").replace(/\s+/g,"_").slice(0,15), gb:pcGB(p.g("Size","SizeInBytes")), cons:"Yes", os:i===0}); });
-  pds.filter(p=>p.state==="Onln"&&p.dg==null).forEach(p=>{ p.state="UGood"; });
-  SIM.raid={name, tool, eid, pds, vds, ev:[], fqdd:(c0&&c0.fqdd)||"RAID.Integrated.1-1", ctlProps:c0?c0.props:[], real}; pcVdSync(); simSave(); return SIM.raid; }
+  /* TSR 을 올려도 perccli 는 연습용 PERC 로 동작: TSR 값은 숫자 코드·일부 속성만 남고, BOSS(부팅용 M.2) 처럼 perccli 대상이 아닌 컨트롤러도 있음.
+     omreport · racadm 은 TSR 실제 값을 그대로 보여 줌(storageRows 래퍼가 real 데이터는 건드리지 않음). */
+  const C=PC_ROWS0("controllers"), tsr=!!C.real, rc=tsr?C.rows.map(r=>r.fqdd||"").join(" "):"";
+  let name = SRV && SRV.gen>=17 ? "PERC H965i Front" : "PERC H755 Front";
+  const tool=/H9[67]5/i.test(name)?"perccli2":"perccli64", eid=64, pds=[];
+  [0,1,2,3,4,5].map(i=>pds.push({slot:i, state:i<2?"Onln":"UGood", dg:i<2?0:null, frgn:false, gb:893.75, intf:"SATA", med:"SSD", model:"PRACTICE-SSD-960"}));
+  const vds=[{id:0, dg:0, lvl:1, n:2, name:"OS", gb:893.75, cons:"Yes", os:true}];
+  SIM.raid={name, tool, eid, pds, vds, ev:[], fqdd:"RAID.Integrated.1-1", ctlProps:[], real:false, tsr, tsrCtl:rc}; pcVdSync(); simSave(); return SIM.raid; }
 const pcPd = s => PC().pds.find(p=>p.slot===+s);
 function pcVdSync(){ const R=SIM.raid; if (!R) return;
   R.vds.forEach(v=>{ const on=R.pds.filter(p=>p.dg===v.dg&&p.state==="Onln").length, miss=v.n-on;
@@ -46,7 +39,7 @@ function pcFailover(dg){ const R=PC(), v=R.vds.find(x=>x.dg===dg); if (!v || v.l
   lcAdd("-","Storage","Warning",`(연습) Rebuild started on Disk ${hs.slot} in Backplane 1 of Integrated RAID Controller 1 (hot spare).`); pcVdSync(); return hs; }
 
 /* ---- omreport · racadm 도 같은 디스크 상태를 보도록 ---- */
-storageRows=(orig=>function(kind){ if (typeof SIM==="undefined" || !SIM || !SIM.raid) return orig(kind); pcTick(); const R=SIM.raid, C=R.fqdd;
+storageRows=(orig=>function(kind){ if (typeof SIM==="undefined" || !SIM || !SIM.raid) return orig(kind); const o0=orig(kind); if (o0.real) return o0; pcTick(); const R=SIM.raid, C=R.fqdd;
   const ok=R.vds.every(v=>v.st==="Optl") && !R.pds.some(p=>p.state==="UBad");
   if (kind==="controllers") return {real:R.real, rows:[{fqdd:C, props:R.ctlProps.map(([k,v])=>[k,/^(Status|RollupStatus|PrimaryStatus)$/.test(k)?(ok?"Ok":"Degraded"):v]).concat(R.ctlProps.length?[]:[["Status",ok?"Ok":"Degraded"],["Name",R.name+" (Embedded)"]])}]};
   if (kind==="vdisks") return {real:R.real, rows:R.vds.map(v=>({fqdd:`Disk.Virtual.${v.id}:${C}`, props:[["Status",v.st==="Optl"?"Ok":v.st==="OfLn"?"Critical":"Non-Critical"],["Name",v.name||`Virtual Disk ${v.id}`],["State",v.st==="Optl"?"Online":v.st==="OfLn"?"Failed":"Degraded"],["Layout",`Raid-${v.lvl}`],["Size",pcSz(v.gb)],["ReadCachePolicy","Read Ahead"],["WriteCachePolicy","Write Back"],["MediaType",R.pds.find(p=>p.dg===v.dg)?.med||"SSD"]]}))};
@@ -65,7 +58,9 @@ const PD_LEG=["EID=Enclosure Device ID|Slt=Slot No|DID=Device ID|DG=DriveGroup",
 const VD_HEAD=["DG/VD","TYPE","State","Access","Consist","Cache","Cac","sCC","Size","Name"];
 const vdRow = v => [`${v.dg}/${v.id}`, `RAID${v.lvl}`, v.st, "RW", v.cons, "RWBD", "-", "ON", pcSz(v.gb), v.name||""];
 const VD_LEG=["Cac=CacheCade|Rec=Recovery|OfLn=OffLine|Pdgd=Partially Degraded|Dgrd=Degraded","Optl=Optimal|RO=Read Only|RW=Read Write|HD=Hidden|TRANS=TransportReady|B=Blocked|","Consist=Consistent|R=Read Ahead Always|NR=No Read Ahead|WB=WriteBack|","AWB=Always WriteBack|WT=WriteThrough|C=Cached IO|D=Direct IO|sCC=Scheduled","Check Consistency"];
-function pcOut(t, lines, noteHtml){ printLines(lines); if (t==="perccli2" && !PCI().n2){ PCI().n2=1; note("(연습) perccli2(PERC 12·13)의 실제 출력은 표 모양·항목 이름이 perccli64 와 조금 다릅니다. 명령 문법은 거의 같습니다."); } if (noteHtml) note(noteHtml); }
+function pcOut(t, lines, noteHtml){ printLines(lines);
+  { const R=SIM.raid, T=PC_ROWS0("controllers"); if (T.real && !PCI().nt){ PCI().nt=1; const rc=T.rows.map(r=>r.fqdd||"").join(" "), boss=/BOSS/i.test(rc)&&!/RAID\./i.test(rc);
+    note(`(연습) 올린 TSR 의 컨트롤러는 ${esc(rc||"-")} 입니다. ${boss?"BOSS(부팅용 M.2 카드)는 perccli 로 다루지 않습니다(iDRAC 웹 · racadm 으로 관리). ":""}perccli 실습은 연습용 ${esc(R.name)} 로 보여 주고, omreport · racadm 은 TSR 실제 값을 그대로 보여 줍니다.`); } } if (t==="perccli2" && !PCI().n2){ PCI().n2=1; note("(연습) perccli2(PERC 12·13)의 실제 출력은 표 모양·항목 이름이 perccli64 와 조금 다릅니다. 명령 문법은 거의 같습니다."); } if (noteHtml) note(noteHtml); }
 function pcFail(t, desc, why){ ERRF=true; pcOut(t, pcHead(t,"Failure",desc)); if (why) omHint(why); }
 function pcSlots(spec){ const R=PC(); if (spec==="all") return R.pds.map(p=>p.slot); const out=[]; String(spec).split(",").forEach(x=>{ const m=x.match(/^(\d+)(?:-(\d+))?$/); if (!m) return; for (let i=+m[1]; i<=+(m[2]||m[1]); i++) out.push(i); }); return out; }
 
