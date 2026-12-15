@@ -1,0 +1,3 @@
+{ "name":"DELL Server 완전정복", "short_name":"Dell 완전정복", "lang":"ko",
+  "start_url":"./", "scope":"./", "display":"standalone", "background_color":"#0d1117", "theme_color":"#0d1117",
+  "icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any maskable"}] }
