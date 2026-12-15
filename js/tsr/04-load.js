@@ -13,7 +13,7 @@ async function handleFile(file){
     tsrAnalyze(); TPAGE="overview"; TSEL=null;
     say(`<b>${he(file.name)}</b> 읽기 완료 — 설정값 ${TSR.attrs.length}개, 로그 ${TSR.lc.length}건`);
     setView("tsr"); window.scrollTo(0,0);
-  }catch(err){ say("읽기 실패: "+he(err.message||err),"err"); }
+  }catch(err){ console.error(err); say("읽기 실패: "+he(err.message||err)+`<div class="muted">같은 오류가 계속되면 이 문구를 캡처해 알려 주세요: ${he(((err.stack||"").split("\n")[1]||"").trim())}</div>`,"err"); }
 }
 document.addEventListener("dragover", e=>{ e.preventDefault(); document.body.classList.add("dragging"); });
 document.addEventListener("dragleave", e=>{ if(!e.relatedTarget) document.body.classList.remove("dragging"); });

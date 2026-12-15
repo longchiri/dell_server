@@ -142,3 +142,71 @@ pre.tpre{background:transparent;border:0;padding:0;margin:2px 0;font-family:inhe
 @media (max-width:700px){ .term-mission{padding:6px 10px;font-size:12px} .tm-act{width:100%} pre.tpre{font-size:12px} .tls>div{white-space:normal;word-break:break-all} }
 
 body.rebooting .term-line,body.rebooting .term-chips{visibility:hidden}
+
+/* ===== 밝은 모드 (html.light) — 기본은 어두운 모드. 오른쪽 위 ☀/☾ 버튼 또는 theme light|dark ===== */
+.theme{display:flex;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:3px}
+.theme button{font-family:var(--mono);color:var(--sub);border-radius:4px;font-weight:500;background:transparent;border:0;padding:4px 10px;cursor:pointer;font-size:13px}
+.theme button:hover{color:var(--ink)}
+.theme button.on{background:var(--raise);color:var(--ink);box-shadow:inset 0 -2px 0 var(--amber)}
+.drill-btn{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink);background:var(--panel);border:1px solid var(--amber);border-radius:6px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.drill-btn:hover{background:var(--raise)}
+.drill-btn.on{background:var(--amber);color:#111;border-color:var(--amber)}
+@media (max-width:720px){.drill-btn{padding:5px 8px;font-size:12px}}
+@media screen{
+html.light{
+  --bg:#f6f8fa; --card:#ffffff; --ink:#1f2328; --sub:#59636e; --line:#d1d9e0;
+  --blue:#0969da; --blue-soft:rgba(9,105,218,.1); --green:#1a7f37; --green-soft:rgba(26,127,55,.1);
+  --amber:#9a6700; --amber-soft:rgba(154,103,0,.1); --red:#d1242f; --red-soft:rgba(209,36,47,.08);
+  --newbie:#8250df; --newbie-soft:rgba(130,80,223,.1); --panel:#ffffff; --raise:#eaeef2;
+  color-scheme:light;
+}
+html.light ::selection{background:rgba(9,105,218,.2)}
+html.light header{background:#ffffff}
+html.light header h1,html.light section h2,html.light section h3,html.light .card h3,html.light td.name,html.light .view button.on,html.light .scr-crumb b,html.light .srow .sl,html.light .help-h{color:#1f2328}
+html.light header .meta::before,html.light #q::placeholder,html.light nav .grp,html.light nav .cnt,html.light .lead::before,html.light td .key,html.light .card .key,html.light .srow .key,html.light .rad,html.light .sd.none,html.light .sd .grp,html.light .cmd .lbl,html.light ul.vals .tag.def,html.light .srvbar::before,html.light .natag,html.light textarea::placeholder{color:#6e7781}
+html.light code{background:rgba(175,184,193,.25);color:#1f2328}
+html.light pre,html.light textarea,html.light .fld,html.light details.cmds,html.light .srvbar,html.light .dropzone,html.light .scr-crumb,html.light .root-web .scr-crumb{background:#ffffff;color:#1f2328}
+html.light .scr-top{background:#f6f8fa!important;color:#1f2328}
+html.light .root-f2 .scr-top{color:#0969da} html.light .root-web .scr-top{color:#8250df} html.light .root-tsr .scr-top{color:#1a7f37} html.light .root-os .scr-top{color:#bc4c00}
+html.light .srow{border-bottom-color:#eaeef2} html.light .srow:hover{background:#f6f8fa}
+html.light .sd{color:#59636e} html.light body.newbie .sd{color:#8250df}
+html.light .scr-help,html.light .scr-body .scr-help{background:#f6f8fa}
+html.light .scr,html.light .term{box-shadow:0 8px 24px rgba(140,149,159,.25)}
+html.light .warnbox{color:#82071e} html.light .notice,html.light .gennote{color:#7d4e00}
+html.light .analogy{background:rgba(27,124,131,.08);border-left-color:#1b7c83}
+html.light .card .lbl{color:#ffffff} html.light .card .lbl.ana{background:#1b7c83}
+html.light .btn:hover{border-color:#6e7781}
+html.light .warnmark{color:#ffffff}
+html.light *{scrollbar-color:#d1d9e0 transparent}
+html.light ::-webkit-scrollbar-thumb{background:#d1d9e0}
+/* 터미널 */
+html.light .term{background:#ffffff;border-color:#d1d9e0}
+html.light .term-bar,html.light .srvlist{background:#f6f8fa;border-color:#d1d9e0}
+html.light .term-title,html.light .term-body,html.light .tlink,html.light .tval,html.light pre.ttree,html.light pre.tpre,html.light .tchip,html.light #srvQ,html.light .sopt{color:#1f2328}
+html.light .tl.tin,html.light #termIn,html.light .sopt b{color:#1f2328}
+html.light #termIn{caret-color:#1a7f37}
+html.light .tl.terr,html.light .terr{color:#d1242f}
+html.light .tl.tboot,html.light .tnote{color:#59636e}
+html.light .tok,html.light .pu,html.light pre.tbanner,html.light .sopt.cur b{color:#1a7f37}
+html.light .th,html.light .tnote .tlink,html.light .tcmd .tlink{color:#0550ae}
+html.light .tdim,html.light .sgrp,html.light #srvQ::placeholder{color:#6e7781}
+html.light .twarn,html.light .pm{color:#9a6700}
+html.light .tnb,html.light .tkv{color:#8250df}
+html.light .pp,html.light .tlink.dir,html.light .tchip.dir{color:#0969da}
+html.light .tlink.leaf,html.light .tlink.file,html.light .tchip.file,html.light .ttab code{color:#116329}
+html.light .titem{color:#953800}
+html.light .tval{background:#eaeef2}
+html.light .tval.g-g{background:rgba(26,127,55,.12);color:#1a7f37} html.light .tval.g-a{background:rgba(154,103,0,.12);color:#9a6700} html.light .tval.g-r{background:rgba(209,36,47,.1);color:#d1242f}
+html.light .tcard{border-left-color:#d1d9e0}
+html.light .term-chips,html.light #srvQ,html.light .tcmd,html.light .tles{background:#f6f8fa;border-color:#d1d9e0}
+html.light .tchip,html.light #navBtn{background:#ffffff;border-color:#d1d9e0;color:#1f2328}
+html.light .tchip:hover{border-color:#6e7781}
+html.light .sopt.hi{background:rgba(9,105,218,.1)}
+html.light .thl{background:rgba(212,167,44,.35);color:#4d2d00}
+html.light .tsuc{color:#116329;background:rgba(26,127,55,.08);border-left-color:#1a7f37}
+html.light .tmis{background:rgba(154,103,0,.08)}
+html.light .term-mission{background:#fff8c5;border-bottom-color:#d4a72c}
+html.light .tm-tag{color:#ffffff;background:#9a6700}
+html.light .tm-goal{color:#3b2300}
+}
+@media screen and (max-width:900px){ html.light nav{background:#ffffff!important;border-right-color:#d1d9e0} }

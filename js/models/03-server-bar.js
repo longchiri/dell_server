@@ -44,8 +44,9 @@ renderTopic = (orig=>function(){
 tsrAnalyze = (orig=>function(){
   const m = (typeof sysv==="function" && sysv("Model")) || (TSR && TSR.meta && TSR.meta.Model);
   const x = srvLookup(m);
+  const r = orig.apply(this, arguments);   // 화면 트리(TSR.screens)를 먼저 만든 뒤 모델을 바꿔야 왼쪽 메뉴가 안 깨짐
   if (x) { SRV = {...x, src:"tsr"}; ROOTS.web.t = SRV.idrac===10?"iDRAC10 웹 화면":"iDRAC9 웹 화면"; srvShow(); }
-  return orig.apply(this, arguments);
+  return r;
 })(tsrAnalyze);
 document.addEventListener("click", e=>{
   if (!e.target.closest("#run")) return;

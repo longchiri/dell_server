@@ -161,7 +161,6 @@ CMDS.help=(orig=>function(a){ orig(a); if (a&&a[0]) return;
 })(CMDS.help);
 
 /* ---- 4. 레슨 13~15 ---- */
-const OMSA_ONE=`add-apt-repository "${OMSA_REPO}" && apt install -y srvadmin-all && /opt/dell/srvadmin/sbin/srvadmin-services.sh start`;
 const rebootStep=(g,tip)=>({g, c:"reboot", ok:x=>/^(reboot|shutdown|init|systemctl)$/.test(x.tk[0])&&/reboot|-r|6/.test(x.raw), tip});
 LESSONS.push(
  {t:"racadm 심화 — 원격으로 서버 상태 점검하기", intro:"OS 에 들어가지 않고 iDRAC(racadm)만으로 서버 상태를 확인하는 순서입니다.", s:[
@@ -177,7 +176,7 @@ LESSONS.push(
   {g:"iDRAC 네트워크 설정을 보세요", c:"racadm getniccfg", ok:x=>rac(x,"getniccfg"), tip:"수료! getsysinfo → 센서 → 부품 → 디스크 → 로그 → 계정 → 네트워크까지, 원격 점검의 기본 순서를 익혔습니다."},
  ]},
  {t:"omreport 심화 — OS 안에서 부품별 점검하고 omconfig 로 바꾸기", intro:"OMSA 가 설치돼 있어야 합니다. 레슨 12 를 안 했다면 첫 단계의 한 줄로 설치하세요. (16G 이후 서버는 실제로는 OMSA 미지원)", s:[
-  {g:"OMSA 준비 — 설치·서비스가 안 돼 있으면 이 한 줄로 (이미 됐으면 omreport about)", c:()=>OM().svc?"omreport about":OMSA_ONE, ok:x=>OM().svc, tip:"&& 로 이으면 앞 명령이 성공했을 때만 다음 명령이 실행됩니다."},
+  {g:"OMSA 준비 — 설치·서비스가 안 돼 있으면 이 한 줄로 (이미 됐으면 omreport about)", c:()=>OM().svc&&OM().path?"omreport about":OMSA_ONE, ok:x=>OM().svc&&OM().path, tip:"&& 로 이으면 앞 명령이 성공했을 때만 다음 명령이 실행됩니다."},
   {g:"OMSA 버전을 보세요", c:"omreport about", ok:x=>isCmd(x,"omreport")&&x.tk[1]==="about"&&x.ok, tip:"OMSA 버전은 지원 OS·서버 세대와 맞아야 합니다."},
   {g:"팬 상태와 이중화를 보세요", c:"omreport chassis fans", ok:x=>isCmd(x,"omreport")&&/^fans?$/.test(x.tk[2]||"")&&x.ok, tip:"Redundancy Status 가 Full 이 아니면 팬 하나가 빠졌거나 고장입니다."},
   {g:"파워서플라이 상태를 보세요", c:"omreport chassis pwrsupplies", ok:x=>isCmd(x,"omreport")&&/^pwrsuppl/.test(x.tk[2]||"")&&x.ok, tip:"파워 이중화 테스트 때 한쪽 전원을 뽑고 이 화면에서 Lost 로 바뀌는지 확인합니다."},

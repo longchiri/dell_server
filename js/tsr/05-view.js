@@ -28,9 +28,9 @@ function buildTsrNav(){
   let h = `<div class="grp">요약</div>`;
   [["overview","서버 개요·점검 결과"],["hw","하드웨어 상태"],["logs",`로그 풀이 (${TSR.lc.length+TSR.sel.length})`],["smart","디스크 수명 (SMART)"]].forEach(([p,t])=>{ h+=`<a class="tree ${TPAGE===p?"on":""}" data-tsr="${p}">${t}</a>`; });
   h += `<div class="grp">이 서버의 실제 설정 (${TSR.attrs.length})</div>`;
-  const roots = [...new Set(TSR.screens.map(s=>s.path[0]))];
+  const roots = [...new Set((TSR.screens||[]).map(s=>s.path[0]))];
   roots.forEach(r=>{
-    const list = TSR.screens.filter(s=>s.path[0]===r && (!q || s.path.join(" ").toLowerCase().includes(q) || s.rows.some(a=>(a.disp+" "+a.name).toLowerCase().includes(q))));
+    const list = (TSR.screens||[]).filter(s=>s.path[0]===r && (!q || s.path.join(" ").toLowerCase().includes(q) || s.rows.some(a=>(a.disp+" "+a.name).toLowerCase().includes(q))));
     if (!list.length) return;
     const open = list.some(s=>s.id===TPAGE) || !!q;
     h += `<details class="ntree" ${open?"open":""}><summary>${r} <span class="muted">${list.reduce((n,s)=>n+s.rows.length,0)}</span></summary>`;
