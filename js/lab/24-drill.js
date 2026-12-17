@@ -311,7 +311,7 @@ CMDS.hw=function(a){ const w=a.map(x=>String(x).toLowerCase()), c=w[0]||"", f=DF
   if (!c||c==="help"){ printLines(["hw — 현장 조치 (연습 전용 · 실제 서버에는 없는 명령)","","  hw look                         서버 앞·뒤 LED·케이블·라벨 눈으로 확인","  hw disk <슬롯> replace          디스크 교체 (핫스왑)","  hw psu <1|2> reseat|replace     PSU 전원선 다시 꽂기 · PSU 교체","  hw psu <1|2> grid a|b           PSU 전원선을 다른 PDU 로 옮기기","  hw fan <번호> replace           팬 교체","  hw dimm <슬롯> replace|reseat   메모리 교체 (전원 끄고)","  hw heatsink <CPU번호> reseat    히트싱크 재장착·서멀 그리스 (전원 끄고)","  hw battery replace              메인보드 CMOS 배터리 교체 (전원 끄고)","  hw perc-battery replace         PERC 캐시 배터리 교체 (전원 끄고)","  hw cover close                  덮개 닫기","  hw blank install                랙 빈칸 블랭킹 패널 설치","  hw cable <포트> reseat|replace  랜(광) 케이블 다시 꽂기 · 교체","  hw clean <포트>                 광 커넥터 청소","  hw sfp <포트> replace           SFP 광 모듈 교체","  hw remote <포트>                네트워크팀에 스위치 쪽 점검 요청","  hw idrac reset                  전면 i(System ID) 버튼 16초 — iDRAC 재시작","  hw aircon                       시설팀에 서버실 냉방 점검 요청"]); return; }
   if (c==="look") return hwLook();
   if (c==="disk"){ const s=+w[1], p=pcPd(s); if (!p||w[2]!=="replace"){ ERRF=true; tprint("사용법: hw disk <슬롯> replace","terr"); return; }
-    if (/^(Onln|Rbld)$/.test(p.state)){ drPen(40, `RAID 에 쓰이는(${p.state}) ${s}번 디스크를 뽑으려 함 — 실제였다면 RAID 가 더 망가지거나 데이터가 사라짐`); ERRF=true; tprint("(연습) 막음: 정상 동작 중인 디스크입니다. 먼저 perccli 로 상태를 보고 locate 로 슬롯을 확인하세요.","terr"); if (p.pf) omHint("고장 예측(정상 동작 중) 디스크는 먼저 RAID 에서 빼야 합니다 → perccli /c0/e"+PC().eid+"/s"+s+" set offline (핫스페어가 있으면 바로 리빌드)"); return; }
+    if (/^(Onln|Rbld)$/.test(p.state)){ drPen(40, `RAID 에 쓰이는(${p.state}) ${s}번 디스크를 뽑으려 함 — 실제였다면 RAID 가 더 망가지거나 데이터가 사라짐`); ERRF=true; tprint("(연습) 막음: 정상 동작 중인 디스크입니다. 먼저 perccli(/c0/eall/sall show)로 상태를 보고 start locate 로 슬롯을 확인하세요.","terr"); if (p.pf) omHint("고장 예측(정상 동작 중) 디스크는 먼저 RAID 에서 빼야 합니다 → "+pcCmd()+" /c0/e"+PC().eid+"/s"+s+" set offline (핫스페어가 있으면 바로 리빌드)"); return; }
     if (/^(GHS|DHS)$/.test(p.state)) { drUnneeded(`${s}번 핫스페어 디스크`); }
     else if (p.state==="UGood" && !p.frgn && SIM.dr) drUnneeded(`${s}번 빈 디스크`);
     Object.assign(p,{state:"UGood", frgn:false, pf:false, loc:false, dg:null}); delete p.rb; delete p.dgs;
@@ -429,7 +429,7 @@ const SCN=[
     mrLog(`State change on ${pdLbl(3)} from ONLINE(18) to FAILED(11)`,"CRIT",t); mrLog("State change on VD 01/1 from OPTIMAL(3) to DEGRADED(2)","CRIT",t+200); mrLog(`State change on ${pdLbl(3)} from FAILED(11) to UNCONFIGURED_BAD(1)`,"CRIT",t+400);
     drSel("Critical","Drive Slot","Fault detected on drive 3 in disk drive bay 1.","PDR1"); drSel("Warning","Storage","Virtual Disk 1 on Integrated RAID Controller 1 has become degraded."); },
   ok:raidOK, c:["DATA RAID5 의 3번 디스크 고장 (VD Degraded)","OS 디스크(VD0) 고장","PERC 컨트롤러 고장","백플레인 케이블 불량"], ev:DISKEV,
-  h:["perccli 로 /c0 show 를 보세요(먼저 설치·경로 확인: /opt/MegaRAID/perccli).","UBad 디스크 번호 확인 → 교체 전에 start locate 로 LED 를 켜 두세요.","hw disk 3 replace → show rebuild 로 진행률 확인"],
+  h:["perccli /c0 show 로 RAID 상태를 보세요(설치돼 있음 — 전체 경로는 접수 내용 참고).","UBad 디스크 번호 확인 → 교체 전에 start locate 로 LED 를 켜 두세요.","hw disk 3 replace → show rebuild 로 진행률 확인"],
   why:"PD 3번이 ONLINE→FAILED→UNCONFIGURED_BAD 로 바뀌고 VD1(RAID5)이 Degraded 입니다. 핫스페어가 없어 자동 리빌드가 안 됐습니다. 같은 슬롯에 새 디스크를 넣으면 PERC 가 자동으로 리빌드합니다.",
   fix:"perccli /c0 show → /c0/e64/s3 start locate → hw disk 3 replace → /c0/eall/sall show rebuild → VD Optl 확인"},
  {id:"disk-pf", cat:"스토리지", lv:2, t:"디스크 고장 예측(SMART) — 선제 교체",
@@ -659,8 +659,14 @@ const DRS=id=>SCN.find(s=>s.id===id);
 const DRH=()=>{ try{ return JSON.parse(localStorage.getItem("dellDrill"))||[]; }catch(e){ return []; } };
 const DRHsave=h=>{ try{ localStorage.setItem("dellDrill", JSON.stringify(h.slice(-100))); }catch(e){} };
 const LVK={1:"쉬움",2:"보통",3:"어려움"}, stars=n=>"★".repeat(n)+"☆".repeat(3-n);
+const DR_STO=sc=>sc&&sc.cat==="스토리지"&&!/^fs-/.test(sc.id);
+const pcCmd=()=>{ const t=PC().tool; return `${PC_PKG[t].dir}/${t}`; };
+const drTxt=(sc,s)=>DR_STO(sc)?String(s).replace(/\bperccli(64|2)?(?=\s)/g, pcCmd()):String(s);
+function drPreinstall(sc){ if (!DR_STO(sc)) return; const d=SIM.dr, t=PC().tool, I=PCI();
+  d.pcKeep={inst:{...I.inst}, pk:(APT().pk||{})[PC_PKG[t].pkg]||null}; if (!I.inst[t]) pcInstall(t, drRH()?"rpm":"deb"); }
+function drPcRestore(d){ if (!d.pcKeep) return; const t=(SIM.raid&&SIM.raid.tool)||PC().tool, I=PCI(); I.inst=d.pcKeep.inst; const pk=APT().pk; if (d.pcKeep.pk) pk[PC_PKG[t].pkg]=d.pcKeep.pk; else if (!d.pcKeep.inst[t]) delete pk[PC_PKG[t].pkg]; }
 function drTicket(sc){ const d=SIM.dr, t=new Date(d.t0), p=n=>String(n).padStart(2,"0");
-  tprint(`<div class="tles"><span class="th">[장애 접수] ${p(t.getHours())}:${p(t.getMinutes())} · ${esc(sc.tk[0])} · 난이도 ${stars(sc.lv)}</span><div>"${esc(sc.tk[1])}"</div><div class="tdim">대상: PowerEdge ${esc(MODEL())} · ${drRH()?"RHEL 9":"Ubuntu 24.04"} · 서비스 IP 192.168.0.50 · iDRAC ${esc(DF().ipOrig||IDRAC_IP())}</div>
+  tprint(`<div class="tles"><span class="th">[장애 접수] ${p(t.getHours())}:${p(t.getMinutes())} · ${esc(sc.tk[0])} · 난이도 ${stars(sc.lv)}</span><div>"${esc(sc.tk[1])}"</div>${DR_STO(sc)?`<div class="tdim">RAID 도구: ${esc(PC().name)} → ${esc(PC().tool)} 설치돼 있음 · PATH 에 없으니 전체 경로로 실행: <span class="tlink" data-run="${esc(pcCmd())} /c0 show">${esc(pcCmd())} /c0 show</span></div>`:""}<div class="tdim">대상: PowerEdge ${esc(MODEL())} · ${drRH()?"RHEL 9":"Ubuntu 24.04"} · 서비스 IP 192.168.0.50 · iDRAC ${esc(DF().ipOrig||IDRAC_IP())}</div>
   <div class="tdim">할 일: ① 지금 있는 명령으로 원인을 찾고 ② 조치하고 ③ <span class="tlink" data-run="drill answer">drill answer</span> 로 원인을 보고합니다. 현장 조치는 <span class="tlink" data-run="hw help">hw</span> · 막히면 <span class="tlink" data-run="drill hint">drill hint</span>(감점 10) · 포기 <span class="tlink" data-run="drill giveup">drill giveup</span></div></div>`); }
 function drStart(sc, les){ if (SIM.dr) drClean(true);
   if (typeof incEnd==="function" && SIM.inc) incEnd(true);
@@ -668,20 +674,20 @@ function drStart(sc, les){ if (SIM.dr) drClean(true);
   if (SIM.power!=="ON"){ SIM.power="ON"; SIM.bootAt=Date.now()-3*86400000; tprint('<span class="tdim">(훈련) 서버를 켠 상태로 시작합니다.</span>'); }
   selEnsure(); SIM.dr={id:sc.id, t0:Date.now(), f:{}, pen:[], hint:0, wrong:0, cmds:[], ord, fixed:false, prevFault:SIM.fault,
     keep:{sel:SIM.sel.length, selAdd:SIM.selAdd.length, lc:(SIM.lc||[]).length, bootAt:SIM.bootAt, prevBootAt:SIM.prevBootAt, lastCrash:SIM.lastCrash}};
-  SIM.fault=false; sc.set(SIM.dr.f); simSave(); buildFS(); drTicket(sc); drBtn(); }
+  SIM.fault=false; sc.set(SIM.dr.f); drPreinstall(sc); simSave(); buildFS(); drTicket(sc); drBtn(); }
 function drClean(quiet){ const d=SIM.dr; if (!d) return;
   Object.entries(d.snap||{}).forEach(([k,v])=>{ if (v==null) delete SIM.set[k]; else SIM.set[k]=v; delete SIM.pend[k]; });
   (d.files||[]).forEach(p=>delete UFS.f[p]); (d.dirs||[]).forEach(dd=>{ UFS.d=UFS.d.filter(x=>x!==dd&&!x.startsWith(dd+"/")); Object.keys(UFS.f).forEach(k=>{ if (k.startsWith(dd+"/")) delete UFS.f[k]; }); }); ufsSave();
   const K=d.keep; if (K){ SIM.msgs=(SIM.msgs||[]).filter(m=>!m.dr); if (Array.isArray(SIM.sel)) SIM.sel.length=Math.min(SIM.sel.length,K.sel); if (SIM.selAdd) SIM.selAdd.length=Math.min(SIM.selAdd.length,K.selAdd); if (SIM.lc) SIM.lc.splice(0, Math.max(0,SIM.lc.length-K.lc));
     if (SIM.power==="ON" && SIM.lastCrash!==K.lastCrash){ SIM.bootAt=K.bootAt; SIM.prevBootAt=K.prevBootAt; SIM.lastCrash=K.lastCrash; } }
-  delete SIM.net; delete SIM.raid; SIM.clockOff=0; SIM.fault=d.prevFault; delete SIM.dr; simSave(); buildFS(); drBtn(); }
+  drPcRestore(d); delete SIM.net; delete SIM.raid; SIM.clockOff=0; SIM.fault=d.prevFault; delete SIM.dr; simSave(); buildFS(); drBtn(); }
 function drEvid(sc){ const C=SIM.dr.cmds; return sc.ev.map(([re,l])=>[l, C.some(c=>re.test(c))]); }
 function drFinish(giveup){ const d=SIM.dr, sc=DRS(d.id), sec=Math.round((Date.now()-d.t0)/1000), pen=d.pen.reduce((s,x)=>s+x[0],0);
   const score=giveup?0:Math.max(0, 100-d.hint*10-d.wrong*15-pen), gr=giveup?"-":score>=90?"S":score>=75?"A":score>=60?"B":"C", E=drEvid(sc);
   const L=[`<div class="tles"><span class="th">${giveup?"[훈련 포기]":"[훈련 완료]"} ${esc(sc.cat)} · ${esc(sc.t)}</span>`,
     `<div>점수 <b>${score}</b> (${gr}) · 걸린 시간 ${Math.floor(sec/60)}분 ${sec%60}초 · 힌트 ${d.hint}회 · 오답 ${d.wrong}회</div>`];
   if (d.pen.length) L.push(`<div class="twarn">감점: ${d.pen.map(x=>`-${x[0]} ${esc(x[1])}`).join(" / ")}</div>`);
-  L.push(`<div><b>정답</b>: ${esc(sc.c[0])}</div>`,`<div><b>해설</b>: ${esc(sc.why)}</div>`,`<div><b>정석 순서</b>: <code>${esc(sc.fix)}</code></div>`,
+  L.push(`<div><b>정답</b>: ${esc(sc.c[0])}</div>`,`<div><b>해설</b>: ${esc(sc.why)}</div>`,`<div><b>정석 순서</b>: <code>${esc(drTxt(sc,sc.fix))}</code></div>`,
     `<div><b>확인한 증거</b>: ${E.map(([l,ok])=>`${ok?'<span class="tok">✔</span>':'<span class="tdim">○</span>'} ${esc(l)}`).join(" · ")}</div>`,
     `<div class="tdim">○ 표시는 이번에 확인하지 않은 증거입니다. 실무 보고서에는 '무엇을 보고 그렇게 판단했는지'를 함께 적습니다. 다음 훈련: <span class="tlink" data-run="drill">drill</span> · 기록: <span class="tlink" data-run="drill history">drill history</span></div></div>`);
   tprint(L.join(""));
@@ -717,7 +723,7 @@ CMDS.drill=function(a){ const w=a.map(x=>String(x).toLowerCase()), c=w[0]||"", d
     printLines(["날짜                 분야        점수  시간    시나리오"].concat(H.slice(-20).map(h=>`${h.at.replace("T"," ")}  ${h.cat.padEnd(8)} ${h.giveup?" 포기":String(h.score).padStart(4)}  ${String(Math.floor(h.sec/60)).padStart(2)}:${String(h.sec%60).padStart(2,"0")}   ${h.t}`),["",`총 ${H.length}회 · 평균 ${avg}점 (이 브라우저에만 저장)`])); return; }
   if (!d){ ERRF=true; tprint("진행 중인 훈련이 없습니다. drill 로 시작하세요.","terr"); return; }
   const sc=DRS(d.id);
-  if (c==="hint"){ if (d.hint>=sc.h.length){ tprint("힌트를 모두 봤습니다. 막히면 drill giveup 으로 해설을 보세요."); return; } tprint(`<span class="twarn">[힌트 ${d.hint+1}/${sc.h.length}] (−10)</span> ${esc(sc.h[d.hint])}`); d.hint++; simSave(); return; }
+  if (c==="hint"){ if (d.hint>=sc.h.length){ tprint("힌트를 모두 봤습니다. 막히면 drill giveup 으로 해설을 보세요."); return; } tprint(`<span class="twarn">[힌트 ${d.hint+1}/${sc.h.length}] (−10)</span> ${esc(drTxt(sc,sc.h[d.hint]))}`); d.hint++; simSave(); return; }
   if (c==="answer"){ const n=parseInt(w[1]);
     if (!n){ tprint(`<span class="th">원인 보고 — 가장 맞는 것을 고르세요 (오답 −15)</span>`+d.ord.map((oi,i)=>`<div><span class="tlink" data-run="drill answer ${i+1}">${i+1})</span> ${esc(sc.c[oi])}</div>`).join("")+`<div class="tdim">drill answer 번호</div>`); return; }
     const oi=d.ord[n-1]; if (oi==null){ ERRF=true; tprint(`1~${sc.c.length} 중에서 고르세요.`,"terr"); return; }
